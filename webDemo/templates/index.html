@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bank Marketing Prediction — Demo Sale</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div>
+        <p class="eyebrow">Nhóm 09 • Khai phá dữ liệu</p>
+        <h1>BANK MARKETING PREDICTION</h1>
+        <p class="subtitle">Hỗ trợ nhân viên sale dự đoán khả năng đăng ký và sắp xếp thứ tự ưu tiên liên hệ khách hàng</p>
+      </div>
+      <div class="model-pill">
+        <span class="pill-label">Model đang dùng</span>
+        <strong>{{ model_info.model_name }} ({{ model_info.version }})</strong>
+        <span class="pill-meta">Ngưỡng quyết định: {{ "%.2f"|format(model_info.threshold) }} • {{ model_info.selected_features_count }} features</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    {% if error_message %}
+    <div class="alert alert-error" role="alert">
+      <strong>Dữ liệu chưa hợp lệ:</strong> {{ error_message }}
+    </div>
+    {% endif %}
+
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2>Nhập thông tin khách hàng</h2>
+          <p class="muted">Điền đầy đủ các thuộc tính khách hàng bên dưới rồi bấm <strong>Dự đoán</strong>.</p>
+        </div>
+        <div class="quick-actions">
+          <button type="button" class="btn btn-ghost" id="btn-fill-high">Mẫu tiềm năng cao</button>
+          <button type="button" class="btn btn-ghost" id="btn-fill-low">Mẫu tiềm năng thấp</button>
+        </div>
+      </div>
+
+      <form action="{{ url_for('predict') }}" method="POST" id="predict-form" novalidate>
+        <input type="hidden" name="sort" value="{{ sort_by }}" />
+        <input type="hidden" name="filter" value="{{ filter_pred }}" />
+
+        <div class="form-section">
+          <h3>1. Thông tin nhân khẩu học</h3>
+          <div class="grid-3">
+            <div class="field">
+              <label for="age">Tuổi (Age)</label>
+              <input type="number" id="age" name="age" min="18" max="120" required value="{{ form_data.age }}" />
+            </div>
+            <div class="field">
+              <label for="job">Nghề nghiệp (Job)</label>
+              <select id="job" name="job">
+                {% for opt in categories.job %}
+                <option value="{{ opt }}" {% if form_data.job == opt %}selected{% endif %}>{{ opt }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="field">
+              <label for="marital">Hôn nhân (Marital)</label>
+              <select id="marital" name="marital">
+                {% for opt in categories.marital %}
+                <option value="{{ opt }}" {% if form_data.marital == opt %}selected{% endif %}>{{ opt }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="field">
+              <label for="education">Trình độ học vấn (Education)</label>
+              <select id="education" name="education">
+                {% for opt in categories.education %}
+                <option value="{{ opt }}" {% if form_data.education == opt %}selected{% endif %}>{{ opt }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <h3>2. Thông tin tài chính</h3>
+          <div class="grid-3">
+            <div class="field">
+              <label for="balance">Số dư tài khoản (Balance, EUR)</label>
+              <input type="number" step="1" id="balance" name="balance" required value="{{ form_data.balance }}" />
+              <small class="hint">Cho phép giá trị âm nếu đang thấu chi.</small>
+            </div>
+            <div class="field">
+              <label for="default">Nợ xấu tín dụng (Default)</label>
+              <select id="default" name="default">
+                {% for opt in categories.default %}
+                <option value="{{ opt }}" {% if form_data.default == opt %}selected{% endif %}>{{ opt }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="field">
+              <label for="housing">Vay mua nhà (Housing)</label>
+              <select id="housing" name="housing">
+                {% for opt in categories.housing %}
+                <option value="{{ opt }}" {% if form_data.housing == opt %}selected{% endif %}>{{ opt }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="field">
+              <label for="loan">Vay cá nhân (Loan)</label>
+              <select id="loan" name="loan">
+                {% for opt in categories.loan %}
+                <option value="{{ opt }}" {% if form_data.loan == opt %}selected{% endif %}>{{ opt }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <h3>3. Thông tin liên hệ &amp; chiến dịch</h3>
+          <div class="grid-3">
+            <div class="field">
+              <label for="contact">Kênh liên hệ (Contact)</label>
+              <select id="contact" name="contact">
+                {% for opt in categories.contact %}
+                <option value="{{ opt }}" {% if form_data.contact == opt %}selected{% endif %}>{{ opt }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="field">
+              <label for="day">Ngày liên hệ trong tháng (Day)</label>
+              <input type="number" id="day" name="day" min="1" max="31" required value="{{ form_data.day }}" />
+            </div>
+            <div class="field">
+              <label for="month">Tháng liên hệ (Month)</label>
+              <select id="month" name="month">
+                {% for opt in categories.month %}
+                <option value="{{ opt }}" {% if form_data.month == opt %}selected{% endif %}>{{ opt }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="field">
+              <label for="campaign">Số lần gọi chiến dịch này (Campaign)</label>
+              <input type="number" id="campaign" name="campaign" min="1" max="100" required value="{{ form_data.campaign }}" />
+            </div>
+            <div class="field">
+              <label for="pdays">Số ngày từ lần gọi trước (Pdays)</label>
+              <input type="number" id="pdays" name="pdays" min="-1" max="1000" required value="{{ form_data.pdays }}" />
+              <small class="hint">Nhập -1 nếu khách hàng chưa từng được liên hệ trước đó.</small>
+            </div>
+            <div class="field">
+              <label for="previous">Số lần liên hệ trước đây (Previous)</label>
+              <input type="number" id="previous" name="previous" min="0" max="500" required value="{{ form_data.previous }}" />
+            </div>
+            <div class="field">
+              <label for="poutcome">Kết quả chiến dịch trước (Poutcome)</label>
+              <select id="poutcome" name="poutcome">
+                {% for opt in categories.poutcome %}
+                <option value="{{ opt }}" {% if form_data.poutcome == opt %}selected{% endif %}>{{ opt }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="field">
+              <label for="duration">
+                Thời lượng cuộc gọi (Duration, giây)
+                {% if not model_info.use_duration %}
+                <span class="tag-optional">Tham khảo</span>
+                {% endif %}
+              </label>
+              <input type="number" id="duration" name="duration" min="0" max="10000" value="{{ form_data.duration }}" />
+              <small class="hint">
+                {% if model_info.use_duration %}
+                Checkpoint hiện tại có sử dụng duration (giây).
+                {% else %}
+                Model hiện tại đặt USE_DURATION=False nên chỉ lưu tham khảo.
+                {% endif %}
+              </small>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-footer">
+          <button type="submit" class="btn btn-primary">DỰ ĐOÁN KHẢ NĂNG ĐĂNG KÝ</button>
+        </div>
+      </form>
+    </section>
+
+    {% if result %}
+    <section class="card result-card result-{{ result.priority_level }}" id="result-section">
+      <div class="result-top">
+        <div>
+          <p class="eyebrow">Kết quả dự đoán mới nhất • KH #{{ result.customer_id }}</p>
+          <h2 class="result-label">
+            KẾT QUẢ:
+            <span class="badge badge-{{ result.prediction }}">{{ result.prediction|upper }}</span>
+          </h2>
+        </div>
+        <div class="priority-box priority-{{ result.priority_level }}">
+          <span class="priority-title">{{ result.priority_label }}</span>
+          <span class="priority-score">Điểm dự đoán đăng ký: <strong>{{ "%.2f"|format(result.score_percent) }}%</strong></span>
+        </div>
+      </div>
+
+      <div class="score-bar-wrap" aria-label="Model score">
+        <div class="score-bar-fill fill-{{ result.priority_level }}" style="width: {{ result.score_percent }}%;"></div>
+      </div>
+      <div class="score-scale">
+        <span>0%</span>
+        <span>Ngưỡng: {{ "%.0f"|format(result.threshold * 100) }}%</span>
+        <span>Ưu tiên cao: 70%</span>
+        <span>100%</span>
+      </div>
+
+      <p class="result-advice">
+        <strong>Gợi ý cho Sale:</strong> {{ result.priority_advice }}
+        <span class="muted">(Model score chưa qua hiệu chỉnh xác suất calibration; dùng để xếp hạng ưu tiên liên hệ.)</span>
+      </p>
+    </section>
+    {% endif %}
+
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2>Danh sách khách hàng ưu tiên liên hệ</h2>
+          <p class="muted">
+            Tổng: <strong>{{ stats.total }}</strong> lượt •
+            Dự đoán YES: <strong>{{ stats.yes_count }}</strong> •
+            Ưu tiên cao (&ge;70%): <strong>{{ stats.high_priority }}</strong>
+          </p>
+        </div>
+        <div class="filter-bar">
+          <a href="{{ url_for('index', sort='probability', filter=filter_pred) }}"
+             class="chip {% if sort_by == 'probability' %}chip-active{% endif %}">Sắp xếp: Điểm cao nhất</a>
+          <a href="{{ url_for('index', sort='recent', filter=filter_pred) }}"
+             class="chip {% if sort_by == 'recent' %}chip-active{% endif %}">Mới nhập nhất</a>
+          <a href="{{ url_for('index', sort=sort_by, filter='all') }}"
+             class="chip {% if filter_pred == 'all' %}chip-active{% endif %}">Tất cả</a>
+          <a href="{{ url_for('index', sort=sort_by, filter='yes') }}"
+             class="chip {% if filter_pred == 'yes' %}chip-active{% endif %}">Chỉ YES</a>
+        </div>
+      </div>
+
+      {% if priority_list %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Ưu tiên</th>
+              <th>Điểm dự đoán</th>
+              <th>Kết quả</th>
+              <th>Tuổi / Nghề</th>
+              <th>Số dư (EUR)</th>
+              <th>Liên hệ</th>
+              <th>Chiến dịch</th>
+              <th>Thời gian lưu</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in priority_list %}
+            <tr>
+              <td>#{{ row.customer_id }}</td>
+              <td>
+                <span class="prio-dot prio-{{ row.priority_level }}"></span>
+                {% if row.priority_level == 'high' %}Cao
+                {% elif row.priority_level == 'medium' %}Trung bình
+                {% else %}Thấp{% endif %}
+              </td>
+              <td><strong>{{ "%.2f"|format(row.probability_yes * 100) }}%</strong></td>
+              <td><span class="badge-sm badge-{{ row.prediction }}">{{ row.prediction|upper }}</span></td>
+              <td>{{ row.age }} • {{ row.job }}</td>
+              <td>{{ "{:,.0f}".format(row.balance) }}</td>
+              <td>{{ row.contact }} ({{ row.day }}/{{ row.month }})</td>
+              <td>Lần {{ row.campaign }} • {{ row.poutcome }}</td>
+              <td class="muted">{{ row.predicted_at }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="empty-state">Chưa có khách hàng nào được lưu. Hãy nhập thông tin phía trên và bấm <strong>Dự đoán</strong>.</p>
+      {% endif %}
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      Đồ án Khai phá dữ liệu — Nhóm 09 • Bank Marketing Term Deposit Prediction (Web Demo độc lập)
+    </div>
+  </footer>
+
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
+

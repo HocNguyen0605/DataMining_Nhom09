@@ -1,0 +1,42 @@
+{
+  "model_name": "gradient_boosting",
+  "version": "gradient_boosting_run2_finetune",
+  "threshold": 0.5,
+  "use_duration": true,
+  "positive_class": 1,
+  "positive_label": "yes",
+  "expected_raw_features": [
+    "age",
+    "job",
+    "marital",
+    "education",
+    "default",
+    "balance",
+    "housing",
+    "loan",
+    "contact",
+    "day",
+    "month",
+    "duration",
+    "campaign",
+    "pdays",
+    "previous",
+    "poutcome"
+  ],
+  "selected_features_count": 21,
+  "test_metrics": {
+    "loss": 0.30085387591587137,
+    "accuracy": 0.8619876142730758,
+    "precision": 0.44707623982235384,
+    "recall": 0.7616645649432535,
+    "f1": 0.5634328358208955,
+    "roc_auc": 0.9060075881023575,
+    "pr_auc": 0.5274432344888563
+  },
+  "versions": {
+    "scikit_learn": "1.7.2",
+    "pandas": "2.3.3",
+    "numpy": "2.2.5",
+    "joblib": "1.6.0"
+  }
+}
