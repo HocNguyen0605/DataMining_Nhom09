@@ -1,30 +1,31 @@
 {
-  "selected_model": "logistic_regression_run2_finetune",
+  "selected_model": "logistic_regression_run1_random",
   "params": {
-    "C": 0.05,
+    "C": 1.0,
     "solver": "lbfgs",
     "max_iter": 1000,
-    "random_state": 42
+    "random_state": 42,
+    "class_weight": "balanced"
   },
   "decision_threshold": 0.5,
   "test_samples": 6782,
   "metrics": {
-    "loss": 0.43520151426309517,
-    "accuracy": 0.8370687112946034,
-    "precision": 0.40088945362134687,
-    "recall": 0.7957124842370744,
-    "f1": 0.5331643430502746,
-    "roc_auc": 0.8996548316722734,
-    "pr_auc": 0.5055426401518782
+    "loss": 0.5463098620395754,
+    "accuracy": 0.7564140371571808,
+    "precision": 0.2692101020956475,
+    "recall": 0.6317780580075663,
+    "f1": 0.3775433308214017,
+    "roc_auc": 0.7624781624655711,
+    "pr_auc": 0.4045890303802516
   },
   "confusion_matrix": [
     [
-      5046,
-      943
+      4629,
+      1360
     ],
     [
-      162,
-      631
+      292,
+      501
     ]
   ]
 }
